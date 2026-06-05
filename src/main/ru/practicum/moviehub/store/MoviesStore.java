@@ -1,42 +1,71 @@
 package ru.practicum.moviehub.store;
 
+import ru.practicum.moviehub.api.ErrorResponse;
 import ru.practicum.moviehub.model.Movie;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.time.LocalDate;
+import java.util.*;
 
 public class MoviesStore {
-    private final List<Movie> movieList;
+    private final Map<Integer, Movie> movies = new HashMap<>();
+    private int nextId = 1;
 
-    public MoviesStore() {
-        movieList = new ArrayList<>();
-    }
-    public MoviesStore(List<Movie> movieList) {
-        this.movieList = new ArrayList<>(movieList);
-    }
+    public int addMovie(Movie movie) {
+        if (isDuplicate(movie)) return -1;
 
-    public void addMovie(Movie movie) {
-        movieList.add(movie);
+        movie.setId(nextId++);
+        movies.put(movie.getId(), movie);
+        return movie.getId();
     }
 
-    public void removeMovie(Movie movie) {
-        movieList.remove(movie);
+    public boolean deleteMovie(int id) {
+        return movies.remove(id) != null;
     }
 
-    public Optional<Movie> getMovie(Movie movie) {
-        if (movie == null) return Optional.empty();
+    public Object getMovieById(int id) {
+        return movies.get(id);
+    }
 
-        return movieList.stream()
-                .filter(result -> result.equals(movie))
-                .findFirst();
+    public boolean isDuplicate(Movie movie) {
+        return movies.values().stream()
+                .anyMatch(m -> m.getTitle().equalsIgnoreCase(movie.getTitle()) && m.getYear() == movie.getYear());
+    }
+
+    public List<Movie> getMoviesByYear(int year) {
+        return movies.values().stream()
+                .filter(movie -> movie.getYear() == year)
+                .toList();
     }
 
     public List<Movie> getMovieList() {
-        return new ArrayList<>(movieList);
+        return new ArrayList<>(movies.values());
+    }
+
+    public ErrorResponse validationErrors(Movie movie) {
+        ErrorResponse errorResponse = new ErrorResponse("ошибка валидации фильма");
+        try {
+            if (movie == null) {
+                errorResponse.addDetail("Фильм не может быть null");
+            } else {
+                if ((movie.getYear() < 1888) || (movie.getYear() > LocalDate.now().getYear() + 1)) {
+                    errorResponse.addDetail("год должен быть между 1888 и 2026");
+                }
+                if (movie.getTitle() == null || movie.getTitle().isBlank()) {
+                    errorResponse.addDetail("название не должно быть пустым");
+                }
+                if (movie.getTitle().length() > 100) {
+                    errorResponse.addDetail("Название не может превышать 100 символов");
+                }
+            }
+
+            return errorResponse;
+        } catch (Exception e) {
+            errorResponse.addDetail("синтаксическая ошибка JSON");
+            return errorResponse;
+        }
     }
 
     public void clearListMovie() {
-        movieList.clear();
+        movies.clear();
     }
 }
