@@ -33,8 +33,8 @@ public class MoviesHandler extends BaseHttpHandler {
                     case GET_MOVIE_BY_ID: {
                         try {
                             int movieId = getMovieId(exchange.getRequestURI());
-                            if (moviesStore.getMovieById(movieId) != null) {
-                                sendJson(exchange, 200, moviesStore.getMovieById(movieId));
+                            if (moviesStore.getMovieById(movieId).isPresent()) {
+                                sendJson(exchange, 200, moviesStore.getMovieById(movieId).get());
                             } else {
                                 ErrorResponse movieNotFound = new ErrorResponse("Ошибка поиска фильма");
                                 movieNotFound.addDetail("Фильм с id=" + movieId + " не найден");
@@ -80,7 +80,13 @@ public class MoviesHandler extends BaseHttpHandler {
 
                         int result = moviesStore.addMovie(movie);
                         if (result > 0) {
-                            sendJson(exchange, 201, moviesStore.getMovieById(result));
+                            if (moviesStore.getMovieById(result).isPresent()) {
+                                sendJson(exchange, 201, moviesStore.getMovieById(result).get());
+                            } else {
+                                ErrorResponse addError = new ErrorResponse("Ошибка добавления фильма");
+                                addError.addDetail("Неизвестная ошибка при добавлении фильма");
+                                sendJson(exchange, 500, addError);
+                            }
                         } else {
                             ErrorResponse addError = new ErrorResponse("Ошибка добавления фильма");
                             addError.addDetail("Фильм с таким названием и годом уже существует");

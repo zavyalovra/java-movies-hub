@@ -22,8 +22,8 @@ public class MoviesStore {
         return movies.remove(id) != null;
     }
 
-    public Object getMovieById(int id) {
-        return movies.get(id);
+    public Optional<Movie> getMovieById(int id) {
+        return Optional.ofNullable(movies.get(id));
     }
 
     public boolean isDuplicate(Movie movie) {
@@ -47,8 +47,9 @@ public class MoviesStore {
             if (movie == null) {
                 errorResponse.addDetail("Фильм не может быть null");
             } else {
-                if ((movie.getYear() < 1888) || (movie.getYear() > LocalDate.now().getYear() + 1)) {
-                    errorResponse.addDetail("год должен быть между 1888 и 2026");
+                int currentYear = LocalDate.now().getYear();
+                if ((movie.getYear() < 1888) || (movie.getYear() > currentYear + 1)) {
+                    errorResponse.addDetail("год должен быть между 1888 и " + currentYear);
                 }
                 if (movie.getTitle() == null || movie.getTitle().isBlank()) {
                     errorResponse.addDetail("название не должно быть пустым");
@@ -67,5 +68,6 @@ public class MoviesStore {
 
     public void clearListMovie() {
         movies.clear();
+        nextId = 1;
     }
 }
